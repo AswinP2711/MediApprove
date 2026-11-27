@@ -1,24 +1,49 @@
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" routerLink="/claims">
-      <span class="brand-mark">MA</span>
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2.5 4.5 5.8v5.7c0 5.1 3.2 9.4 7.5 10.5 4.3-1.1 7.5-5.4 7.5-10.5V5.8L12 2.5Z"/>
+          <path d="M9.5 12h5"/>
+          <path d="M12 9.5v5"/>
+        </svg>
+      </span>
       <div>
         <div class="brand-name">MediApproveAI</div>
         <div class="brand-sub">Cashless Claims, Discharge &amp; Status Copilot</div>
       </div>
     </a>
 
-    <nav class="nav-links">
-      <a routerLink="/claims" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: false }">
-        Claims Queue
+    <nav class="nav-links" aria-label="Primary navigation">
+      <a routerLink="/claims" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2.5"/>
+          <path d="M3 10h18"/>
+          <path d="M9 10v10"/>
+        </svg>
+        <span>Claims Queue</span>
       </a>
       <a routerLink="/upload" routerLinkActive="active">
-        + New Claim / Upload
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4"/>
+          <path d="m7 9 5-5 5 5"/>
+          <path d="M4 17v1.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V17"/>
+        </svg>
+        <span>New Claim / Upload</span>
       </a>
       <a routerLink="/reviewer" routerLinkActive="active">
-        Reviewer Workbench
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 11l3 3L22 4"/>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+        <span>Reviewer Workbench</span>
       </a>
     </nav>
+
+    <div class="status-pill" title="Hybrid AI Extraction & Deterministic Rule Engine Active">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      <span>System AI Online</span>
+    </div>
   </div>
 </header>
 

@@ -22,7 +22,7 @@ export function statusLabel(status: ClaimStatus): string {
 
 export function ownerLabel(owner: ClaimOwner): string {
   switch (owner) {
-    case 'HOSPITAL': return 'Hospital';
+    case 'HOSPITAL': return 'Hospital Desk';
     case 'AI_COPILOT': return 'AI Copilot';
     case 'INSURER_REVIEWER': return 'Insurer Reviewer';
     case 'PATIENT': return 'Patient / Settled';
@@ -33,7 +33,7 @@ export function severityClass(sev: FindingSeverity): string {
   switch (sev) {
     case 'CRITICAL': return 'badge badge-danger';
     case 'WARNING': return 'badge badge-warning';
-    case 'INFO': return 'badge badge-info';
+    case 'INFO': return 'badge badge-success';
   }
 }
 
@@ -60,4 +60,28 @@ export function computeLosDays(admission?: string, discharge?: string): number |
   const end = new Date(discharge);
   const diff = Math.round((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
   return Math.max(1, diff);
+}
+
+export function patientInitials(name?: string | null): string {
+  if (!name || !name.trim()) return 'PT';
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+const AVATAR_TONES = [
+  'avatar-teal',
+  'avatar-sky',
+  'avatar-indigo',
+  'avatar-emerald',
+  'avatar-amber'
+];
+
+export function avatarToneClass(name?: string | null): string {
+  if (!name) return AVATAR_TONES[0];
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  }
+  return AVATAR_TONES[hash % AVATAR_TONES.length];
 }
