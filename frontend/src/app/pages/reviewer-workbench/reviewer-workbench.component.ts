@@ -1,8 +1,10 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ClaimsApiService } from '../../services/claims-api.service';
+import { RoleService } from '../../services/role.service';
+import { ToastService } from '../../services/toast.service';
 import { ClaimDetail, ClaimSummary } from '../../models/claim.models';
 import {
   computeLosDays,
@@ -68,8 +70,9 @@ import {
         </aside>
 
         <!-- Center & Right Split Workspace -->
-        @if (selectedDetail(); as c) {
-          <div class="split-pane view-enter">
+        @if (activeDetailList().length > 0) {
+          @for (c of activeDetailList(); track c.id) {
+            <div class="split-pane view-enter">
             <!-- Evidence & Policy Citations -->
             <div class="card">
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap;">
@@ -150,7 +153,25 @@ import {
 
             <!-- Sticky Adjudication Cockpit & Vertical Audit Timeline -->
             <div class="card sticky-panel">
-              <h2 class="card-title">Adjudication Decision</h2>
+              <h2 class="card-title">
+                <span>Adjudication Decision</span>
+                @if (!roleService.canAdjudicate()) {
+                  <span class="badge badge-warning">Read-Only</span>
+                }
+              </h2>
+
+              @if (roleService.isHospitalDesk()) {
+                <div class="role-lock-banner" role="status">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                  </svg>
+                  <div>
+                    <strong>Hospital Desk View — Adjudication Locked to Insurer</strong>
+                    <div>Switch role to <strong>Insurer Adjudicator (Alt+1)</strong> in the navbar to approve, query, override amounts, or reject claims.</div>
+                  </div>
+                </div>
+              }
 
               @if (actionMessage()) {
                 <div class="alert alert-success">{{ actionMessage() }}</div>
@@ -171,14 +192,32 @@ import {
                 </label>
 
                 <div class="decision-grid">
-                  <button type="button" class="btn btn-success decision-approve" [disabled]="submitting()" (click)="decide('APPROVE')">
+                  <button
+                    type="button"
+                    class="btn btn-success decision-approve"
+                    [disabled]="submitting() || !roleService.canAdjudicate()"
+                    [title]="roleService.canAdjudicate() ? 'Approve cashless authorization' : 'Locked to Insurer Adjudicator (Alt+1)'"
+                    (click)="decide('APPROVE')"
+                  >
                     ✓ Approve Cashless
                   </button>
                   <div class="decision-subrow">
-                    <button type="button" class="btn btn-warning" [disabled]="submitting()" (click)="decide('QUERY_HOSPITAL')">
+                    <button
+                      type="button"
+                      class="btn btn-warning"
+                      [disabled]="submitting() || !roleService.canAdjudicate()"
+                      [title]="roleService.canAdjudicate() ? 'Query hospital for clarification' : 'Locked to Insurer Adjudicator (Alt+1)'"
+                      (click)="decide('QUERY_HOSPITAL')"
+                    >
                       ? Query Hospital
                     </button>
-                    <button type="button" class="btn btn-danger" [disabled]="submitting()" (click)="decide('REJECT')">
+                    <button
+                      type="button"
+                      class="btn btn-danger"
+                      [disabled]="submitting() || !roleService.canAdjudicate()"
+                      [title]="roleService.canAdjudicate() ? 'Reject claim' : 'Locked to Insurer Adjudicator (Alt+1)'"
+                      (click)="decide('REJECT')"
+                    >
                       ✕ Reject Claim
                     </button>
                   </div>
@@ -206,6 +245,7 @@ import {
               </div>
             </div>
           </div>
+          }
         } @else {
           <div class="card"><p class="muted">Select a claim from the review queue to inspect evidence and record a decision.</p></div>
         }
@@ -215,8 +255,9 @@ import {
   styles: [`
     .wb-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; align-items: start; }
     .queue-rail { padding: 16px; }
-    .queue-item { position: relative; width: 100%; text-align: left; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; margin-bottom: 9px; cursor: pointer; font-family: inherit; transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out), transform 160ms var(--ease-out); }
-    .queue-item:active { transform: scale(0.985); }
+    .queue-item { position: relative; width: 100%; text-align: left; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; margin-bottom: 9px; cursor: pointer; font-family: inherit; transition: border-color 180ms var(--ease-out), background-color 180ms var(--ease-out), transform 160ms var(--ease-out), box-shadow 180ms var(--ease-out); }
+    @media (hover: hover) and (pointer: fine) { .queue-item:hover { transform: translateY(-2px); border-color: #94A3B8; } }
+    .queue-item:active { transform: scale(0.98); }
     .queue-item.active { border-color: var(--primary); background: #F0FDFA; box-shadow: 0 2px 10px rgba(13, 148, 136, 0.12); }
     .split-pane { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr); gap: 18px; align-items: start; }
     .evidence-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 12px; background: var(--surface-subtle); border-radius: 12px; font-size: 13px; border: 1px solid var(--border); }
@@ -236,9 +277,15 @@ import {
 export class ReviewerWorkbenchComponent implements OnInit {
   private readonly api = inject(ClaimsApiService);
   private readonly fb = inject(FormBuilder);
+  readonly roleService = inject(RoleService);
+  private readonly toast = inject(ToastService);
 
   readonly queue = signal<ClaimSummary[]>([]);
   readonly selectedDetail = signal<ClaimDetail | null>(null);
+  readonly activeDetailList = computed(() => {
+    const d = this.selectedDetail();
+    return d ? [d] : [];
+  });
   readonly submitting = signal(false);
   readonly actionMessage = signal<string | null>(null);
   readonly actionError = signal<string | null>(null);
@@ -256,6 +303,16 @@ export class ReviewerWorkbenchComponent implements OnInit {
   readonly formatFieldName = formatFieldName;
   readonly formatFieldValue = formatFieldValue;
   readonly humanizeEnum = humanizeEnum;
+
+  constructor() {
+    effect(() => {
+      if (this.roleService.canAdjudicate()) {
+        this.decisionForm.enable({ emitEvent: false });
+      } else {
+        this.decisionForm.disable({ emitEvent: false });
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.loadQueue();
@@ -291,15 +348,24 @@ export class ReviewerWorkbenchComponent implements OnInit {
   }
 
   decide(decision: 'APPROVE' | 'QUERY_HOSPITAL' | 'REJECT'): void {
+    if (!this.roleService.canAdjudicate()) {
+      this.toast.show(
+        'Adjudication Locked',
+        'Switch to Insurer Adjudicator (Alt+1) to approve, query, or reject claims.',
+        'amber'
+      );
+      return;
+    }
+
     const c = this.selectedDetail();
     if (!c) return;
     const notes = (this.decisionForm.value.notes || '').trim();
     if ((decision === 'QUERY_HOSPITAL' || decision === 'REJECT') && !notes) {
-      this.actionError.set(
-        decision === 'QUERY_HOSPITAL'
-          ? 'Please enter a query reason for the hospital.'
-          : 'Please enter a rejection reason.'
-      );
+      const msg = decision === 'QUERY_HOSPITAL'
+        ? 'Please enter a query reason for the hospital.'
+        : 'Please enter a rejection reason.';
+      this.actionError.set(msg);
+      this.toast.show('Reviewer Notes Required', msg, 'amber');
       return;
     }
 
@@ -315,12 +381,24 @@ export class ReviewerWorkbenchComponent implements OnInit {
       next: updated => {
         this.selectedDetail.set(updated);
         this.submitting.set(false);
-        this.actionMessage.set(`Decision ${decision} recorded for ${updated.claimNumber} (${updated.status}).`);
+        const msg = `Decision ${decision} recorded for ${updated.claimNumber} (${updated.status}).`;
+        this.actionMessage.set(msg);
+        this.toast.show(
+          decision === 'APPROVE'
+            ? `Approved ${updated.claimNumber}`
+            : decision === 'QUERY_HOSPITAL'
+              ? `Queried Hospital · ${updated.claimNumber}`
+              : `Rejected ${updated.claimNumber}`,
+          msg,
+          decision === 'APPROVE' ? 'emerald' : decision === 'QUERY_HOSPITAL' ? 'amber' : 'rose'
+        );
         this.loadQueue();
       },
       error: err => {
         this.submitting.set(false);
-        this.actionError.set(err?.error?.message || 'Decision failed.');
+        const msg = err?.error?.message || 'Decision failed.';
+        this.actionError.set(msg);
+        this.toast.show('Decision Failed', msg, 'rose');
       }
     });
   }

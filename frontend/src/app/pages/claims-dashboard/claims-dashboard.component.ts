@@ -1,8 +1,10 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ClaimsApiService } from '../../services/claims-api.service';
+import { RoleService } from '../../services/role.service';
+import { ToastService } from '../../services/toast.service';
 import { ClaimStatus, ClaimSummary } from '../../models/claim.models';
 import {
   avatarToneClass,
@@ -25,15 +27,29 @@ import {
           <p class="muted">Real-time AI extraction, IRDAI-aligned policy clause audit, and bottleneck ownership tracking.</p>
         </div>
         <div class="header-actions">
-          <a routerLink="/reviewer" class="btn">
-            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M9 11l3 3L22 4"/>
-              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-            </svg>
-            <span>Open Reviewer Workbench</span>
-          </a>
-          <a routerLink="/upload" class="btn btn-primary">
-            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          @if (roleService.canAccessReviewerWorkbench()) {
+            <a routerLink="/reviewer" class="btn">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 11l3 3L22 4"/>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+              </svg>
+              <span>{{ roleService.isHospitalDesk() ? 'Workbench (Read-Only)' : 'Open Reviewer Workbench' }}</span>
+            </a>
+          } @else {
+            <button type="button" class="btn" (click)="notifyPatientWorkbenchLocked()">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+              <span>Reviewer Workbench</span>
+            </button>
+          }
+          <a
+            routerLink="/upload"
+            class="btn btn-primary"
+            [class.hospital-cta-focus]="roleService.isHospitalDesk()"
+          >
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 5v14"/>
               <path d="M5 12h14"/>
             </svg>
@@ -59,7 +75,7 @@ import {
             </svg>
           </div>
           <div class="kpi-label">Total Claims</div>
-          <div class="kpi-value num-tabular">{{ claims().length }}</div>
+          <div class="kpi-value num-tabular">{{ animTotalClaims() }}</div>
           <div class="kpi-foot">Active cashless episodes</div>
         </div>
 
@@ -75,11 +91,11 @@ import {
             <span class="kpi-pill pill-amber">{{ pct(underReviewCount()) }}% of queue</span>
           </div>
           <div class="kpi-label">Under Review</div>
-          <div class="kpi-value num-tabular">{{ underReviewCount() }}</div>
+          <div class="kpi-value num-tabular">{{ animUnderReview() }}</div>
           <div class="kpi-foot">Flagged or &lt;80% confidence</div>
         </div>
 
-        <div class="kpi-card accent-rose">
+        <div class="kpi-card accent-rose" [class.kpi-hospital-focus]="roleService.isHospitalDesk()">
           <div class="kpi-top">
             <span class="kpi-icon-box tone-rose">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -91,8 +107,8 @@ import {
             <span class="kpi-pill pill-rose">{{ pct(needsInfoCount()) }}% waiting</span>
           </div>
           <div class="kpi-label">Needs Hospital Info</div>
-          <div class="kpi-value num-tabular">{{ needsInfoCount() }}</div>
-          <div class="kpi-foot">Awaiting missing paperwork</div>
+          <div class="kpi-value num-tabular">{{ animNeedsInfo() }}</div>
+          <div class="kpi-foot">{{ roleService.isHospitalDesk() ? 'Action: Upload missing docs' : 'Awaiting missing paperwork' }}</div>
         </div>
 
         <div class="kpi-card accent-emerald">
@@ -106,7 +122,7 @@ import {
             <span class="kpi-pill pill-emerald">{{ pct(readyOrApprovedCount()) }}% clean</span>
           </div>
           <div class="kpi-label">Fast-Track / Approved</div>
-          <div class="kpi-value num-tabular">{{ readyOrApprovedCount() }}</div>
+          <div class="kpi-value num-tabular">{{ animReadyApproved() }}</div>
           <div class="kpi-foot">Clean or settled packets</div>
         </div>
 
@@ -121,7 +137,7 @@ import {
             <span class="kpi-pill pill-teal">Leakage Guard</span>
           </div>
           <div class="kpi-label">Flagged Leakage Saved</div>
-          <div class="kpi-value kpi-hero-num num-tabular">{{ totalDeductions() | currency:'INR':'symbol':'1.0-0':'en-IN' }}</div>
+          <div class="kpi-value kpi-hero-num num-tabular">{{ animTotalDeductions() | currency:'INR':'symbol':'1.0-0':'en-IN' }}</div>
           <div class="kpi-foot">Non-payables &amp; sub-limits caught</div>
         </div>
       </div>
@@ -338,8 +354,12 @@ import {
     .queue-table td, .queue-table th { white-space: normal; }
   `]
 })
-export class ClaimsDashboardComponent implements OnInit {
+export class ClaimsDashboardComponent implements OnInit, OnDestroy {
   private readonly api = inject(ClaimsApiService);
+  readonly roleService = inject(RoleService);
+  private readonly toast = inject(ToastService);
+
+  private kpiAnimFrame: number | null = null;
 
   readonly claims = signal<ClaimSummary[]>([]);
   readonly loading = signal(true);
@@ -347,6 +367,12 @@ export class ClaimsDashboardComponent implements OnInit {
   readonly statusFilter = signal<string>('');
   readonly ownerFilter = signal<string>('');
   readonly searchText = signal<string>('');
+
+  readonly animTotalClaims = signal(0);
+  readonly animUnderReview = signal(0);
+  readonly animNeedsInfo = signal(0);
+  readonly animReadyApproved = signal(0);
+  readonly animTotalDeductions = signal(0);
 
   readonly filteredClaims = computed(() => {
     const status = this.statusFilter();
@@ -399,6 +425,21 @@ export class ClaimsDashboardComponent implements OnInit {
     this.loadClaims();
   }
 
+  ngOnDestroy(): void {
+    if (this.kpiAnimFrame !== null) {
+      cancelAnimationFrame(this.kpiAnimFrame);
+      this.kpiAnimFrame = null;
+    }
+  }
+
+  notifyPatientWorkbenchLocked(): void {
+    this.toast.show(
+      'Reviewer Workbench Restricted',
+      'Patient / Family mode shows plain-language tracking only. Switch to Insurer Adjudicator (Alt+1) to review.',
+      'amber'
+    );
+  }
+
   pct(count: number): number {
     const total = this.claims().length;
     return total > 0 ? Math.round((count / total) * 100) : 0;
@@ -415,11 +456,61 @@ export class ClaimsDashboardComponent implements OnInit {
       next: data => {
         this.claims.set(data);
         this.loading.set(false);
+        this.animateKpis();
       },
       error: err => {
         this.error.set(err?.error?.message || 'Unable to connect to backend API on port 8080.');
         this.loading.set(false);
       }
     });
+  }
+
+  private animateKpis(): void {
+    if (this.kpiAnimFrame !== null) {
+      cancelAnimationFrame(this.kpiAnimFrame);
+      this.kpiAnimFrame = null;
+    }
+
+    const targets = {
+      total: this.claims().length,
+      underReview: this.underReviewCount(),
+      needsInfo: this.needsInfoCount(),
+      ready: this.readyOrApprovedCount(),
+      deductions: this.totalDeductions()
+    };
+
+    const reduced = typeof window !== 'undefined'
+      && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (reduced || typeof performance === 'undefined') {
+      this.animTotalClaims.set(targets.total);
+      this.animUnderReview.set(targets.underReview);
+      this.animNeedsInfo.set(targets.needsInfo);
+      this.animReadyApproved.set(targets.ready);
+      this.animTotalDeductions.set(targets.deductions);
+      return;
+    }
+
+    const duration = 550;
+    const start = performance.now();
+
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+
+      this.animTotalClaims.set(Math.round(targets.total * eased));
+      this.animUnderReview.set(Math.round(targets.underReview * eased));
+      this.animNeedsInfo.set(Math.round(targets.needsInfo * eased));
+      this.animReadyApproved.set(Math.round(targets.ready * eased));
+      this.animTotalDeductions.set(Math.round(targets.deductions * eased));
+
+      if (progress < 1) {
+        this.kpiAnimFrame = requestAnimationFrame(tick);
+      } else {
+        this.kpiAnimFrame = null;
+      }
+    };
+
+    this.kpiAnimFrame = requestAnimationFrame(tick);
   }
 }
