@@ -1,3 +1,7 @@
+@if (showSplash()) {
+  <app-launch-splash (completed)="onSplashComplete()" />
+}
+
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" routerLink="/claims">
@@ -16,33 +20,129 @@
 
     <nav class="nav-links" aria-label="Primary navigation">
       <a routerLink="/claims" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="4" width="18" height="16" rx="2.5"/>
           <path d="M3 10h18"/>
           <path d="M9 10v10"/>
         </svg>
         <span>Claims Queue</span>
       </a>
-      <a routerLink="/upload" routerLinkActive="active">
-        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <a
+        routerLink="/upload"
+        routerLinkActive="active"
+        [class.nav-highlight]="roleService.isHospitalDesk()"
+      >
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 16V4"/>
           <path d="m7 9 5-5 5 5"/>
           <path d="M4 17v1.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V17"/>
         </svg>
         <span>New Claim / Upload</span>
       </a>
-      <a routerLink="/reviewer" routerLinkActive="active">
-        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 11l3 3L22 4"/>
-          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-        </svg>
-        <span>Reviewer Workbench</span>
-      </a>
+      @if (roleService.canAccessReviewerWorkbench()) {
+        <a routerLink="/reviewer" routerLinkActive="active">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 11l3 3L22 4"/>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+          </svg>
+          <span>Reviewer Workbench</span>
+        </a>
+      }
     </nav>
 
-    <div class="status-pill" title="Hybrid AI Extraction & Deterministic Rule Engine Active">
-      <span class="pulse-dot" aria-hidden="true"></span>
-      <span>System AI Online</span>
+    <div class="topbar-right">
+      <div class="role-switcher" #roleSwitcherRef>
+        <button
+          type="button"
+          class="role-trigger"
+          [class]="'role-trigger role-tone-' + roleService.currentRole().accent"
+          [class.open]="menuOpen()"
+          [attr.aria-expanded]="menuOpen()"
+          aria-haspopup="listbox"
+          (click)="toggleMenu($event)"
+          title="Switch active stakeholder role (Alt+1 / Alt+2 / Alt+3)"
+        >
+          <span class="role-live-dot" aria-hidden="true"></span>
+          <span class="role-trigger-icon" aria-hidden="true">
+            @if (roleService.activeRole() === 'INSURER_REVIEWER') {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2.5 4.5 5.8v5.7c0 5.1 3.2 9.4 7.5 10.5 4.3-1.1 7.5-5.4 7.5-10.5V5.8L12 2.5Z"/>
+                <path d="m9 12 2 2 4-4"/>
+              </svg>
+            } @else if (roleService.activeRole() === 'HOSPITAL_DESK') {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/>
+                <path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/>
+              </svg>
+            } @else {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+              </svg>
+            }
+          </span>
+          <span class="role-trigger-name">{{ roleService.currentRole().label }}</span>
+          <svg class="role-chevron" [class.rotated]="menuOpen()" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+
+        <div
+          class="role-dropdown"
+          [class.open]="menuOpen()"
+          role="listbox"
+          aria-label="Select stakeholder role"
+          [attr.aria-hidden]="!menuOpen()"
+        >
+          <div class="role-dd-header">
+            <span>Stakeholder Workspace</span>
+            <span class="role-dd-sub">RBAC Mode</span>
+          </div>
+
+          @for (r of roleService.roles; track r.id) {
+            <button
+              type="button"
+              role="option"
+              class="role-option"
+              [class]="'role-option opt-tone-' + r.accent"
+              [class.selected]="roleService.activeRole() === r.id"
+              [attr.aria-selected]="roleService.activeRole() === r.id"
+              [tabindex]="menuOpen() ? 0 : -1"
+              (click)="selectRole(r.id)"
+            >
+              <span class="opt-icon" aria-hidden="true">
+                @if (r.id === 'INSURER_REVIEWER') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2.5 4.5 5.8v5.7c0 5.1 3.2 9.4 7.5 10.5 4.3-1.1 7.5-5.4 7.5-10.5V5.8L12 2.5Z"/>
+                    <path d="m9 12 2 2 4-4"/>
+                  </svg>
+                } @else if (r.id === 'HOSPITAL_DESK') {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/>
+                  </svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                  </svg>
+                }
+              </span>
+
+              <span class="opt-body">
+                <span class="opt-title">{{ r.label }}</span>
+                <span class="opt-desc">{{ r.summary }}</span>
+              </span>
+
+              <span class="opt-meta">
+                @if (roleService.activeRole() === r.id) {
+                  <svg class="opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5"/>
+                  </svg>
+                }
+                <kbd class="opt-kbd">{{ r.shortcut }}</kbd>
+              </span>
+            </button>
+          }
+        </div>
+      </div>
     </div>
   </div>
 </header>
@@ -50,3 +150,5 @@
 <main class="page-shell">
   <router-outlet />
 </main>
+
+<app-toast-container />

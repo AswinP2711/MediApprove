@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ClaimsApiService } from '../../services/claims-api.service';
+import { ToastService } from '../../services/toast.service';
 import { DocumentType, SamplePacket } from '../../models/claim.models';
 
 interface QueuedUploadFile {
@@ -213,6 +214,7 @@ interface QueuedUploadFile {
 export class ClaimUploadComponent implements OnInit {
   private readonly api = inject(ClaimsApiService);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
 
   readonly queuedFiles = signal<QueuedUploadFile[]>([]);
   readonly samples = signal<SamplePacket[]>([]);
@@ -294,6 +296,7 @@ export class ClaimUploadComponent implements OnInit {
       this.loadedPreset.set(null);
     }
     this.error.set(null);
+    this.toast.show('Sample Unloaded', 'Removed sample files from upload queue.', 'sky');
   }
 
   loadSample(sample: SamplePacket): void {
@@ -318,6 +321,7 @@ export class ClaimUploadComponent implements OnInit {
     this.queuedFiles.set(built);
     this.loadedPreset.set(sample.preset);
     this.error.set(null);
+    this.toast.show('Sample Scenario Loaded', `${sample.title} (${built.length} file${built.length === 1 ? '' : 's'} queued).`, 'sky');
   }
 
   submitPacket(): void {
@@ -337,12 +341,15 @@ export class ClaimUploadComponent implements OnInit {
         clearInterval(timer);
         this.pipelineStage.set(4);
         this.submitting.set(false);
+        this.toast.show(`Claim ${detail.claimNumber} Evaluated`, `${detail.status} · ${Math.round((detail.overallConfidence || 0) * 100)}% AI confidence.`, 'emerald');
         this.router.navigate(['/claims', detail.id]);
       },
       error: err => {
         clearInterval(timer);
         this.submitting.set(false);
-        this.error.set(err?.error?.message || 'Upload and evaluation failed.');
+        const msg = err?.error?.message || 'Upload and evaluation failed.';
+        this.error.set(msg);
+        this.toast.show('Upload Failed', msg, 'rose');
       }
     });
   }

@@ -1,8 +1,10 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ClaimsApiService } from '../../services/claims-api.service';
+import { RoleService } from '../../services/role.service';
+import { ToastService } from '../../services/toast.service';
 import {
   ClaimDetail,
   ClaimDocument,
@@ -96,7 +98,9 @@ import {
                   {{ busy() ? 'Running Audit...' : 'Re-run AI & Rules' }}
                 </button>
               }
-              <a routerLink="/reviewer" class="btn btn-primary">Review in Workbench</a>
+              @if (roleService.canAccessReviewerWorkbench()) {
+                <a routerLink="/reviewer" class="btn btn-primary">Review in Workbench</a>
+              }
               <a routerLink="/claims" class="btn">← Queue</a>
             </div>
           </div>
@@ -171,6 +175,7 @@ import {
           </div>
         } @else {
           <!-- HOSPITAL / INSURER OPS VIEW -->
+          <div class="view-enter">
           <!-- Animated 4-Stage Journey Stepper & Bottleneck Banner -->
           <div class="card" style="margin-bottom: 18px;">
             <div class="journey-track">
@@ -203,7 +208,7 @@ import {
                 }
               </div>
               @if (c.status === 'NEEDS_INFO') {
-                <label class="btn btn-primary btn-sm" style="cursor: pointer;">
+                <label class="btn btn-primary btn-sm" [class.hospital-cta-focus]="roleService.isHospitalDesk()" style="cursor: pointer;">
                   Upload Missing Document
                   <input type="file" multiple (change)="uploadAdditionalDocs($event)" hidden accept=".pdf,.txt,.json,.png,.jpg,.jpeg,.webp" />
                 </label>
@@ -534,7 +539,7 @@ import {
                         <option [value]="dt">{{ humanizeEnum(dt) }}</option>
                       }
                     </select>
-                    <label class="btn btn-primary btn-sm" style="cursor: pointer; flex-shrink: 0;">
+                    <label class="btn btn-primary btn-sm" [class.hospital-cta-focus]="roleService.isHospitalDesk()" style="cursor: pointer; flex-shrink: 0;">
                       + Upload Document
                       <input type="file" (change)="addDocument($event)" hidden [disabled]="busy()" accept=".pdf,.txt,.json,.png,.jpg,.jpeg,.webp" />
                     </label>
@@ -629,6 +634,7 @@ import {
               </div>
             </div>
           </div>
+          </div>
         }
       </div>
     }
@@ -661,6 +667,8 @@ import {
 export class ClaimDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(ClaimsApiService);
+  readonly roleService = inject(RoleService);
+  private readonly toast = inject(ToastService);
 
   readonly claim = signal<ClaimDetail | null>(null);
   readonly selectedDoc = signal<ClaimDocument | null>(null);
@@ -669,10 +677,16 @@ export class ClaimDetailComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
 
-  readonly persona = signal<'ops' | 'patient'>('ops');
+  readonly persona = signal<'ops' | 'patient'>(this.roleService.isPatient() ? 'patient' : 'ops');
   readonly showZeroDeductions = signal(false);
   readonly confirmDeleteDocId = signal<number | null>(null);
   readonly editingFields = signal(false);
+
+  constructor() {
+    effect(() => {
+      this.persona.set(this.roleService.isPatient() ? 'patient' : 'ops');
+    });
+  }
   newDocType: DocumentType = 'FINAL_BILL';
   readonly docTypes: DocumentType[] = [
     'DISCHARGE_SUMMARY',
@@ -973,6 +987,7 @@ export class ClaimDetailComponent implements OnInit {
     this.error.set(null);
     if (noticeText) {
       this.notice.set(noticeText);
+      this.toast.show(`Updated ${detail.claimNumber}`, noticeText, 'emerald');
     }
   }
 
@@ -983,7 +998,9 @@ export class ClaimDetailComponent implements OnInit {
   }
 
   private failAction(err: any, fallback: string): void {
-    this.error.set(err?.error?.message || fallback);
+    const msg = err?.error?.message || fallback;
+    this.error.set(msg);
     this.busy.set(false);
+    this.toast.show('Action Failed', msg, 'rose');
   }
 }

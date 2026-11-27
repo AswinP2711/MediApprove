@@ -1,0 +1,43 @@
+# Render Blueprint for MediApproveAI Backend (Free Tier) + PostgreSQL
+# Deploy via: https://dashboard.render.com/blueprints (connect GitHub repo & push changes)
+databases:
+  - name: mediapprove-db
+    plan: free
+    databaseName: mediapprove
+    user: mediapprove
+
+services:
+  - type: web
+    name: mediapprove-backend
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/claims
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: mediapprove-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: mediapprove-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: mediapprove-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: mediapprove-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: mediapprove-db
+          property: password
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://mediapprove-ai.vercel.app,https://mediapprove-ai-aswins-projects-1f364eb1.vercel.app
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_PROVIDER
+        value: gemini
