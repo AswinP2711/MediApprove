@@ -7,6 +7,9 @@ import { ClaimDetail, ClaimSummary } from '../../models/claim.models';
 import {
   computeLosDays,
   confidenceTier,
+  formatFieldName,
+  formatFieldValue,
+  humanizeEnum,
   severityClass,
   statusBadgeClass,
   statusLabel
@@ -100,9 +103,9 @@ import {
               </div>
 
               <div class="evidence-strip">
-                <div><span class="small muted">Claimed</span><div class="mono"><strong>{{ c.claimedAmount | currency:(c.currency || 'INR'):'symbol':'1.0-0':'en-IN' }}</strong></div></div>
-                <div><span class="small muted">Est. Covered</span><div class="mono" style="color: var(--emerald-text);"><strong>{{ c.approvedEstimateAmount | currency:(c.currency || 'INR'):'symbol':'1.0-0':'en-IN' }}</strong></div></div>
-                <div><span class="small muted">Patient Owed</span><div class="mono" style="color: var(--orange);"><strong>{{ c.patientPayableAmount | currency:(c.currency || 'INR'):'symbol':'1.0-0':'en-IN' }}</strong></div></div>
+                <div><span class="small muted">Claimed</span><div class="num-tabular" style="font-family: var(--font-display); font-size: 16px;"><strong>{{ c.claimedAmount | currency:(c.currency || 'INR'):'symbol':'1.0-0':'en-IN' }}</strong></div></div>
+                <div><span class="small muted">Est. Covered</span><div class="num-tabular" style="font-family: var(--font-display); font-size: 16px; color: var(--emerald-text);"><strong>{{ c.approvedEstimateAmount | currency:(c.currency || 'INR'):'symbol':'1.0-0':'en-IN' }}</strong></div></div>
+                <div><span class="small muted">Patient Owed</span><div class="num-tabular" style="font-family: var(--font-display); font-size: 16px; color: var(--orange);"><strong>{{ c.patientPayableAmount | currency:(c.currency || 'INR'):'symbol':'1.0-0':'en-IN' }}</strong></div></div>
                 <div>
                   <span class="small muted">Stay / Guideline</span>
                   <div class="mono">
@@ -136,8 +139,8 @@ import {
                 <div class="fields-mini">
                   @for (fld of c.extractedData!.fields; track fld.fieldName + fld.documentName + $index) {
                     <div class="field-chip">
-                      <span class="mono small muted">{{ fld.fieldName }}:</span>
-                      <strong>{{ fld.value }}</strong>
+                      <span class="small muted">{{ formatFieldName(fld.fieldName) }}:</span>
+                      <strong>{{ formatFieldValue(fld.fieldName, fld.value, c.currency || 'INR') }}</strong>
                       <span class="small muted mono">({{ (fld.confidence * 100) | number:'1.0-0' }}%)</span>
                     </div>
                   }
@@ -167,16 +170,18 @@ import {
                   <textarea class="textarea" rows="3" formControlName="notes" placeholder="Required when querying hospital or rejecting claim..." style="margin-top: 4px;"></textarea>
                 </label>
 
-                <div class="decision-buttons">
-                  <button type="button" class="btn btn-success" [disabled]="submitting()" (click)="decide('APPROVE')">
+                <div class="decision-grid">
+                  <button type="button" class="btn btn-success decision-approve" [disabled]="submitting()" (click)="decide('APPROVE')">
                     ✓ Approve Cashless
                   </button>
-                  <button type="button" class="btn btn-warning" [disabled]="submitting()" (click)="decide('QUERY_HOSPITAL')">
-                    ? Query Hospital
-                  </button>
-                  <button type="button" class="btn btn-danger" [disabled]="submitting()" (click)="decide('REJECT')">
-                    ✕ Reject Claim
-                  </button>
+                  <div class="decision-subrow">
+                    <button type="button" class="btn btn-warning" [disabled]="submitting()" (click)="decide('QUERY_HOSPITAL')">
+                      ? Query Hospital
+                    </button>
+                    <button type="button" class="btn btn-danger" [disabled]="submitting()" (click)="decide('REJECT')">
+                      ✕ Reject Claim
+                    </button>
+                  </div>
                 </div>
               </form>
 
@@ -188,12 +193,12 @@ import {
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="4"/></svg>
                     </span>
                     <div style="display: flex; justify-content: space-between; gap: 6px;">
-                      <strong class="small">{{ log.action }}</strong>
+                      <strong class="small">{{ humanizeEnum(log.action) }}</strong>
                       <span class="small muted mono">{{ log.timestamp | date:'short' }}</span>
                     </div>
                     <div class="small muted" style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap;">
-                      <span>{{ log.actor }}</span>
-                      <span class="badge badge-neutral mono" style="font-size: 10px; padding: 1px 6px;">{{ log.previousStatus }} → {{ log.newStatus }}</span>
+                      <span>{{ humanizeEnum(log.actor) }}</span>
+                      <span class="badge badge-neutral" style="font-size: 10px; padding: 1px 6px;">{{ humanizeEnum(log.previousStatus) }} → {{ humanizeEnum(log.newStatus) }}</span>
                     </div>
                     <div class="small" style="margin-top: 2px;">{{ log.notes }}</div>
                   </div>
@@ -219,7 +224,10 @@ import {
     .field-chip { background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 5px 9px; font-size: 12px; display: flex; gap: 5px; align-items: center; }
     .sticky-panel { position: sticky; top: 82px; }
     .decision-form { display: flex; flex-direction: column; gap: 12px; }
-    .decision-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .decision-grid { display: flex; flex-direction: column; gap: 8px; }
+    .decision-approve { width: 100%; padding: 10px 16px; }
+    .decision-subrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .decision-subrow .btn { width: 100%; }
     .audit-scroll { max-height: 320px; overflow-y: auto; padding-right: 4px; }
     @media (max-width: 1140px) { .wb-layout, .split-pane { grid-template-columns: 1fr; } .sticky-panel { position: static; } }
     @media (max-width: 640px) { .evidence-strip { grid-template-columns: repeat(2, 1fr); } }
@@ -245,6 +253,9 @@ export class ReviewerWorkbenchComponent implements OnInit {
   readonly severityClass = severityClass;
   readonly confidenceTier = confidenceTier;
   readonly computeLosDays = computeLosDays;
+  readonly formatFieldName = formatFieldName;
+  readonly formatFieldValue = formatFieldValue;
+  readonly humanizeEnum = humanizeEnum;
 
   ngOnInit(): void {
     this.loadQueue();

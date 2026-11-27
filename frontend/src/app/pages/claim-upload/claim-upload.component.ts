@@ -86,11 +86,11 @@ interface QueuedUploadFile {
                   </div>
                   <div style="display: flex; gap: 8px; align-items: center;">
                     <select class="select" [ngModel]="item.docType" (ngModelChange)="updateDocType($index, $event)" style="width: 175px;">
-                      <option value="DISCHARGE_SUMMARY">DISCHARGE_SUMMARY</option>
-                      <option value="FINAL_BILL">FINAL_BILL</option>
-                      <option value="POLICY">POLICY</option>
-                      <option value="PRESCRIPTION">PRESCRIPTION</option>
-                      <option value="DIAGNOSTIC_REPORT">DIAGNOSTIC_REPORT</option>
+                      <option value="DISCHARGE_SUMMARY">Discharge Summary</option>
+                      <option value="FINAL_BILL">Final Bill</option>
+                      <option value="POLICY">Policy</option>
+                      <option value="PRESCRIPTION">Prescription</option>
+                      <option value="DIAGNOSTIC_REPORT">Diagnostic Report</option>
                     </select>
                     <button class="btn btn-sm" (click)="removeFile($index)" aria-label="Remove file">✕</button>
                   </div>

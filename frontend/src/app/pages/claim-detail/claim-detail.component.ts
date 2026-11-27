@@ -13,6 +13,9 @@ import {
 import {
   computeLosDays,
   confidenceTier,
+  formatFieldName,
+  formatFieldValue,
+  humanizeEnum,
   ownerLabel,
   severityClass,
   statusBadgeClass,
@@ -59,11 +62,11 @@ import {
             </p>
           </div>
 
-          <div class="header-actions">
-            <div class="seg-switch" role="tablist" aria-label="View persona">
+          <div class="detail-controls-bar">
+            <div class="persona-switch" role="tablist" aria-label="View persona">
               <button
                 type="button"
-                class="seg-btn"
+                class="persona-btn"
                 [class.active]="persona() === 'ops'"
                 (click)="persona.set('ops')"
               >
@@ -75,7 +78,7 @@ import {
               </button>
               <button
                 type="button"
-                class="seg-btn"
+                class="persona-btn"
                 [class.active]="persona() === 'patient'"
                 (click)="persona.set('patient')"
               >
@@ -87,13 +90,15 @@ import {
               </button>
             </div>
 
-            @if (persona() === 'ops') {
-              <button class="btn" [disabled]="busy()" (click)="reEvaluate()">
-                {{ busy() ? 'Running Audit...' : 'Re-run AI & Rules' }}
-              </button>
-            }
-            <a routerLink="/reviewer" class="btn btn-primary">Review in Workbench</a>
-            <a routerLink="/claims" class="btn">← Queue</a>
+            <div class="header-actions" style="margin-left: auto;">
+              @if (persona() === 'ops') {
+                <button class="btn" [disabled]="busy()" (click)="reEvaluate()">
+                  {{ busy() ? 'Running Audit...' : 'Re-run AI & Rules' }}
+                </button>
+              }
+              <a routerLink="/reviewer" class="btn btn-primary">Review in Workbench</a>
+              <a routerLink="/claims" class="btn">← Queue</a>
+            </div>
           </div>
         </div>
 
@@ -134,13 +139,13 @@ import {
                 <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
                   <div>
                     <div class="small" style="color: #A7F3D0;">Estimated Covered by Insurer</div>
-                    <div class="mono" style="font-size: 24px; font-weight: 800; color: #34D399;">
+                    <div class="fin-num num-tabular" style="font-size: 24px; color: #34D399;">
                       {{ c.approvedEstimateAmount | currency:(c.currency || 'INR'):'symbol':'1.0-0':'en-IN' }}
                     </div>
                   </div>
                   <div style="text-align: right;">
                     <div class="small" style="color: #FECDD3;">Estimated Patient Responsibility</div>
-                    <div class="mono" style="font-size: 24px; font-weight: 800; color: #FBBF24;">
+                    <div class="fin-num num-tabular" style="font-size: 24px; color: #FBBF24;">
                       {{ c.patientPayableAmount | currency:(c.currency || 'INR'):'symbol':'1.0-0':'en-IN' }}
                     </div>
                   </div>
@@ -238,23 +243,23 @@ import {
               @if (losGauge(); as lg) {
                 <div class="los-gauge">
                   <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <span class="small" style="font-weight: 700;">Length-of-Stay (LOS) Guideline Gauge</span>
+                    <span class="small" style="font-weight: 700;">LOS Guideline Bar · Actual Stay vs. Benchmark Days</span>
                     <span class="badge" [class]="lg.overDays > 0 ? 'badge-warning' : 'badge-success'">
-                      {{ lg.actual }}d actual vs {{ lg.expected }}d guideline
+                      {{ lg.actual }}d actual vs {{ lg.expected }}d benchmark
                     </span>
                   </div>
-                  <div class="los-track" aria-label="Length of stay comparison">
+                  <div class="los-track" style="height: 12px;" aria-label="Length of stay comparison">
                     <div class="los-fill-ok" [style.width.%]="lg.okPct"></div>
                     @if (lg.overPct > 0) {
                       <div class="los-fill-over" [style.width.%]="lg.overPct"></div>
                     }
                   </div>
                   <div style="display: flex; justify-content: space-between;" class="small muted">
-                    <span>Expected clinical baseline: {{ lg.expected }} day(s)</span>
+                    <span>Expected benchmark: {{ lg.expected }} day(s)</span>
                     @if (lg.overDays > 0) {
-                      <span style="color: var(--rose-text); font-weight: 600;">+{{ lg.overDays }} extra day(s)</span>
+                      <span style="color: var(--rose-text); font-weight: 600;">+{{ lg.overDays }} day(s) beyond benchmark</span>
                     } @else {
-                      <span style="color: var(--emerald-text); font-weight: 600;">Within benchmark</span>
+                      <span style="color: var(--emerald-text); font-weight: 600;">Within clinical benchmark</span>
                     }
                   </div>
                 </div>
@@ -264,20 +269,20 @@ import {
             <div class="card">
               <h2 class="card-title">
                 <span>Financial Coverage Breakdown</span>
-                <span class="badge badge-neutral mono">INR (₹)</span>
+                <span class="badge badge-neutral">INR (₹)</span>
               </h2>
               <div class="fin-hero">
                 <div>
                   <div class="small muted">Total Claimed</div>
-                  <div class="fin-num mono">{{ c.claimedAmount | currency:(c.currency || 'INR'):'symbol':'1.0-2':'en-IN' }}</div>
+                  <div class="fin-num num-tabular">{{ c.claimedAmount | currency:(c.currency || 'INR'):'symbol':'1.0-0':'en-IN' }}</div>
                 </div>
                 <div>
                   <div class="small muted">Est. Covered</div>
-                  <div class="fin-num mono" style="color: var(--emerald-text);">{{ c.approvedEstimateAmount | currency:(c.currency || 'INR'):'symbol':'1.0-2':'en-IN' }}</div>
+                  <div class="fin-num num-tabular" style="color: var(--emerald-text);">{{ c.approvedEstimateAmount | currency:(c.currency || 'INR'):'symbol':'1.0-0':'en-IN' }}</div>
                 </div>
                 <div>
                   <div class="small muted">Patient Owed</div>
-                  <div class="fin-num mono" style="color: var(--orange);">{{ c.patientPayableAmount | currency:(c.currency || 'INR'):'symbol':'1.0-2':'en-IN' }}</div>
+                  <div class="fin-num num-tabular" style="color: var(--orange);">{{ c.patientPayableAmount | currency:(c.currency || 'INR'):'symbol':'1.0-0':'en-IN' }}</div>
                 </div>
               </div>
 
@@ -325,8 +330,8 @@ import {
               <div class="evidence-card" [class]="'sev-' + f.severity">
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
                   <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <span [class]="severityClass(f.severity)">{{ f.severity === 'INFO' ? 'VERIFIED' : f.severity }}</span>
-                    <span class="badge badge-neutral">{{ f.category }}</span>
+                    <span [class]="severityClass(f.severity)">{{ f.severity === 'INFO' ? 'Verified' : humanizeEnum(f.severity) }}</span>
+                    <span class="badge badge-neutral">{{ humanizeEnum(f.category) }}</span>
                     <strong>{{ f.title }}</strong>
                   </div>
                   <span class="mono small muted">Confidence {{ ((f.confidenceScore || 0) * 100) | number:'1.0-0' }}%</span>
@@ -447,8 +452,8 @@ import {
                     <tbody>
                       @for (fld of c.extractedData!.fields; track fld.fieldName + fld.documentName + $index) {
                         <tr>
-                          <td class="mono small wrap-cell"><strong>{{ fld.fieldName }}</strong></td>
-                          <td class="wrap-cell">{{ fld.value }}</td>
+                          <td class="small wrap-cell"><strong>{{ formatFieldName(fld.fieldName) }}</strong></td>
+                          <td class="wrap-cell num-tabular">{{ formatFieldValue(fld.fieldName, fld.value, c.currency || 'INR') }}</td>
                           <td class="col-center nowrap-cell">
                             <span class="badge" [class]="confidenceTier(fld.confidence) === 'high' ? 'badge-success' : confidenceTier(fld.confidence) === 'mid' ? 'badge-warning' : 'badge-danger'">
                               {{ (fld.confidence * 100) | number:'1.0-0' }}%
@@ -493,7 +498,7 @@ import {
                             <div class="item-title"><strong>{{ line.description }}</strong></div>
                             <div class="small muted mono wrap-cell">{{ line.code }} · {{ line.serviceDate || '—' }}</div>
                           </td>
-                          <td class="col-center nowrap-cell"><span class="badge badge-neutral">{{ line.category }}</span></td>
+                          <td class="col-center nowrap-cell"><span class="badge badge-neutral">{{ humanizeEnum(line.category) }}</span></td>
                           <td class="mono col-right nowrap-cell">{{ line.amount | currency:(c.currency || 'INR'):'symbol':'1.0-2':'en-IN' }}</td>
                           <td class="col-right">
                             @if (!line.payable) {
@@ -520,16 +525,16 @@ import {
           <!-- Uploaded Documents & Vertical Connected Audit Trail -->
           <div class="grid-2">
             <div class="card">
-              <h2 class="card-title">
-                <span>Uploaded Packet Documents ({{ c.documents.length }})</span>
+              <h2 class="card-title card-title-single">
+                <span class="card-title-text">Uploaded Packet Documents ({{ c.documents.length }})</span>
                 @if (!isTerminal()) {
-                  <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-                    <select class="select" style="width: auto; padding: 5px 9px; font-size: 12px;" [(ngModel)]="newDocType" name="newDocType">
+                  <div class="doc-upload-bar">
+                    <select class="select" style="width: 160px; padding: 5px 9px; font-size: 12px;" [(ngModel)]="newDocType" name="newDocType">
                       @for (dt of docTypes; track dt) {
-                        <option [value]="dt">{{ dt }}</option>
+                        <option [value]="dt">{{ humanizeEnum(dt) }}</option>
                       }
                     </select>
-                    <label class="btn btn-primary btn-sm" style="cursor: pointer;">
+                    <label class="btn btn-primary btn-sm" style="cursor: pointer; flex-shrink: 0;">
                       + Upload Document
                       <input type="file" (change)="addDocument($event)" hidden [disabled]="busy()" accept=".pdf,.txt,.json,.png,.jpg,.jpeg,.webp" />
                     </label>
@@ -544,7 +549,7 @@ import {
                   @for (doc of c.documents; track doc.id) {
                     <div class="doc-row" [class.active]="selectedDoc()?.id === doc.id">
                       <div class="doc-main" (click)="selectedDoc.set(doc)">
-                        <span class="badge badge-info">{{ doc.docType }}</span>
+                        <span class="badge badge-info">{{ humanizeEnum(doc.docType) }}</span>
                         <span class="mono small wrap-cell" style="font-weight: 600;">{{ doc.fileName }}</span>
                         <span class="badge" [class]="confidenceTier(doc.extractionConfidence) === 'high' ? 'badge-success' : confidenceTier(doc.extractionConfidence) === 'mid' ? 'badge-warning' : 'badge-danger'">
                           {{ ((doc.extractionConfidence || 0) * 100) | number:'1.0-0' }}%
@@ -579,8 +584,24 @@ import {
               }
 
               @if (selectedDoc(); as doc) {
-                <div class="small muted mono" style="margin: 12px 0 6px;">Preview: {{ doc.fileName }}</div>
-                <pre class="doc-preview">{{ doc.extractedText || '[No raw text]' }}</pre>
+                <div class="doc-viewer">
+                  <div class="doc-viewer-bar">
+                    <div class="doc-viewer-file">
+                      <svg style="width: 15px; height: 15px; color: #5EEAD4; flex-shrink: 0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>
+                      </svg>
+                      <span class="mono wrap-cell">{{ doc.fileName }}</span>
+                      <span class="badge" style="background: rgba(255,255,255,0.1); color: #CBD5E1; font-size: 10px;">{{ humanizeEnum(doc.docType) }}</span>
+                    </div>
+                    <span class="ocr-tag">
+                      <svg style="width: 12px; height: 12px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M20 6 9 17l-5-5"/>
+                      </svg>
+                      OCR Verified · {{ ((doc.extractionConfidence || 0) * 100) | number:'1.0-0' }}%
+                    </span>
+                  </div>
+                  <pre class="doc-viewer-body">{{ doc.extractedText || '[No raw text]' }}</pre>
+                </div>
               }
             </div>
 
@@ -595,12 +616,12 @@ import {
                       </svg>
                     </span>
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-                      <strong style="font-size: 13px;">{{ entry.action }}</strong>
+                      <strong style="font-size: 13px;">{{ humanizeEnum(entry.action) }}</strong>
                       <span class="small muted mono">{{ entry.timestamp | date:'short' }}</span>
                     </div>
                     <div class="small muted" style="margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                      <span>{{ entry.actor }}</span>
-                      <span class="badge badge-neutral mono" style="font-size: 10px; padding: 1px 7px;">{{ entry.previousStatus }} → {{ entry.newStatus }}</span>
+                      <span>{{ humanizeEnum(entry.actor) }}</span>
+                      <span class="badge badge-neutral" style="font-size: 10px; padding: 1px 7px;">{{ humanizeEnum(entry.previousStatus) }} → {{ humanizeEnum(entry.newStatus) }}</span>
                     </div>
                     <div class="small" style="margin-top: 4px;">{{ entry.notes }}</div>
                   </div>
@@ -632,8 +653,9 @@ import {
     .doc-row.active { border-color: var(--primary); background: #F0FDFA; }
     .doc-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; cursor: pointer; flex: 1; min-width: 0; }
     .doc-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .doc-preview { background: #09111E; color: #E2E8F0; padding: 14px; border-radius: 12px; font-size: 12px; max-height: 280px; overflow: auto; white-space: pre-wrap; margin: 0; }
-    @media (max-width: 640px) { .edit-grid, .fin-hero { grid-template-columns: 1fr; } .card-title-single { flex-wrap: wrap; } }
+    .doc-upload-bar { display: inline-flex; align-items: center; gap: 8px; flex-wrap: nowrap; flex-shrink: 0; }
+    .detail-controls-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; width: 100%; margin-top: 10px; }
+    @media (max-width: 640px) { .edit-grid, .fin-hero { grid-template-columns: 1fr; } .card-title-single, .doc-upload-bar { flex-wrap: wrap; } }
   `]
 })
 export class ClaimDetailComponent implements OnInit {
@@ -762,6 +784,9 @@ export class ClaimDetailComponent implements OnInit {
   readonly ownerLabel = ownerLabel;
   readonly severityClass = severityClass;
   readonly confidenceTier = confidenceTier;
+  readonly humanizeEnum = humanizeEnum;
+  readonly formatFieldName = formatFieldName;
+  readonly formatFieldValue = formatFieldValue;
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));

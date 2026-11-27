@@ -62,6 +62,75 @@ export function computeLosDays(admission?: string, discharge?: string): number |
   return Math.max(1, diff);
 }
 
+const ACRONYM_MAP: Record<string, string> = {
+  AI: 'AI',
+  OCR: 'OCR',
+  LOS: 'LOS',
+  ICU: 'ICU',
+  PDF: 'PDF',
+  INR: 'INR',
+  CAD: 'CAD'
+};
+
+const FIELD_LABEL_OVERRIDES: Record<string, string> = {
+  patientName: 'Patient Name',
+  policyNumber: 'Policy Number',
+  hospitalName: 'Hospital Name',
+  networkStatus: 'Network Status',
+  diagnosis: 'Diagnosis',
+  procedureCode: 'Procedure Code',
+  admissionDate: 'Admission Date',
+  dischargeDate: 'Discharge Date',
+  billPeriod: 'Bill Period',
+  policyAgeMonths: 'Policy Age (Months)',
+  roomRatePerDay: 'Room Rate / Day',
+  claimedAmount: 'Claimed Amount'
+};
+
+export function humanizeEnum(value?: string | null): string {
+  if (!value) return '—';
+  const trimmed = value.trim();
+  if (trimmed === 'SUBMITTED') return 'Fast-Track Ready';
+  if (trimmed === 'APPROVED') return 'Approved';
+  if (trimmed === 'UNDER_REVIEW') return 'Under Review';
+  if (trimmed === 'NEEDS_INFO') return 'Needs Info';
+  if (trimmed === 'REJECTED') return 'Rejected';
+  if (trimmed === 'IN_NETWORK') return 'In-Network';
+  if (trimmed === 'OUT_OF_NETWORK') return 'Out-of-Network';
+
+  return trimmed
+    .split(/[_\s]+/)
+    .filter(Boolean)
+    .map(word => {
+      const upper = word.toUpperCase();
+      if (ACRONYM_MAP[upper]) return ACRONYM_MAP[upper];
+      return upper.charAt(0) + upper.slice(1).toLowerCase();
+    })
+    .join(' ');
+}
+
+export function formatFieldName(key?: string | null): string {
+  if (!key) return 'Field';
+  if (FIELD_LABEL_OVERRIDES[key]) return FIELD_LABEL_OVERRIDES[key];
+  const spaced = key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+export function formatFieldValue(fieldName: string, value?: string | null, currency = 'INR'): string {
+  if (!value) return '—';
+  const trimmed = value.trim();
+  if (fieldName === 'networkStatus') {
+    return humanizeEnum(trimmed);
+  }
+  const currencyMatch = trimmed.match(/^(?:₹|\$|INR|Rs\.?)?\s*([0-9]+(?:\.[0-9]+)?)$/i);
+  const isMoneyField = fieldName === 'claimedAmount' || fieldName === 'roomRatePerDay'
+    || trimmed.startsWith('₹') || trimmed.startsWith('$');
+  if (isMoneyField && currencyMatch) {
+    return formatMoney(Number(currencyMatch[1]), currency);
+  }
+  return trimmed;
+}
+
 export function patientInitials(name?: string | null): string {
   if (!name || !name.trim()) return 'PT';
   const parts = name.trim().split(/\s+/);

@@ -75,6 +75,7 @@ body {
   margin: 0;
   font-family: var(--font-sans);
   font-size: 14px;
+  font-feature-settings: "zero" 0;
   background-color: var(--bg);
   background-image:
     radial-gradient(ellipse 85% 420px at 50% -140px, rgba(13, 148, 136, 0.09), transparent 72%),
@@ -88,15 +89,19 @@ body {
 h1, h2, h3, h4, .kpi-value, .fin-num {
   font-family: var(--font-display);
   letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 0;
 }
 
 .mono, .tabular {
   font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums normal;
+  font-feature-settings: "zero" 0;
 }
 
 .num-tabular {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums normal;
+  font-feature-settings: "zero" 0;
 }
 
 /* Custom Scrollbars */

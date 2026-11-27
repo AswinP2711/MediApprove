@@ -121,7 +121,7 @@ import {
             <span class="kpi-pill pill-teal">Leakage Guard</span>
           </div>
           <div class="kpi-label">Flagged Leakage Saved</div>
-          <div class="kpi-value kpi-hero-num mono">{{ totalDeductions() | currency:'INR':'symbol':'1.0-0':'en-IN' }}</div>
+          <div class="kpi-value kpi-hero-num num-tabular">{{ totalDeductions() | currency:'INR':'symbol':'1.0-0':'en-IN' }}</div>
           <div class="kpi-foot">Non-payables &amp; sub-limits caught</div>
         </div>
       </div>
@@ -179,7 +179,7 @@ import {
           </div>
 
           <div class="filter-controls">
-            <select class="select" [ngModel]="ownerFilter()" (ngModelChange)="ownerFilter.set($event)" style="width: 175px;">
+            <select class="select owner-select" [ngModel]="ownerFilter()" (ngModelChange)="ownerFilter.set($event)" aria-label="Filter by current owner">
               <option value="">All Owners</option>
               <option value="HOSPITAL">Hospital Desk</option>
               <option value="INSURER_REVIEWER">Insurer Reviewer</option>
@@ -187,20 +187,21 @@ import {
               <option value="PATIENT">Patient / Settled</option>
             </select>
             <div class="search-wrap">
-              <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="8"/>
                 <path d="m21 21-4.3-4.3"/>
               </svg>
               <input
                 class="input search-input"
                 type="search"
-                placeholder="Search claim #, patient, policy, diagnosis..."
+                placeholder="Search claim #, patient, policy..."
+                aria-label="Search claims"
                 [ngModel]="searchText()"
                 (ngModelChange)="searchText.set($event)"
               />
             </div>
-            <button class="btn" (click)="loadClaims()">
-              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <button class="btn refresh-btn" (click)="loadClaims()">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
                 <path d="M3 3v5h5"/>
                 <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
