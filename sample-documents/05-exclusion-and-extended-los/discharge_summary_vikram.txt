@@ -1,0 +1,11 @@
+HOSPITAL DISCHARGE SUMMARY
+Patient Name: Vikram Sen
+Policy Number: POL-2026-10933
+Hospital Name: ClearVision Eye & Specialty Hospital
+Network Status: IN_NETWORK
+Policy Age Months: 9
+Diagnosis: Bilateral Senile Cataract (Pre-existing progressive lens opacity noted 12 months prior)
+Procedure Code: PROC-CAT-05
+Admission Date: 2026-11-10
+Discharge Date: 2026-11-14
+Clinical Course: Elective phacoemulsification with IOL; remained admitted 4 days for routine observation with no complication noted.

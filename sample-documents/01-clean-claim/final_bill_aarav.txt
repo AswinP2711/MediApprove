@@ -1,0 +1,11 @@
+ITEMIZED FINAL HOSPITAL BILL
+Patient Name: Aarav Kulkarni
+Policy Number: POL-2023-51820
+Hospital Name: MetroHealth Multispecialty Hospital
+Bill Period: 2026-11-12 to 2026-11-14
+Room Rate Per Day: 4500.00
+LINE_ITEM | ROOM-PVT | Private Room Ward (2 days) | ROOM | 2 | 4500.00 | 9000.00 | 2026-11-12
+LINE_ITEM | SURG-APP | Laparoscopic Appendectomy Package | PROCEDURE | 1 | 48000.00 | 48000.00 | 2026-11-13
+LINE_ITEM | LAB-CBC | Pre-Op CBC & Metabolic Panel | DIAGNOSTIC | 1 | 2500.00 | 2500.00 | 2026-11-12
+LINE_ITEM | PHARM-01 | Post-Op IV Antibiotics & Analgesics | PHARMACY | 1 | 3200.00 | 3200.00 | 2026-11-13
+Total Claimed: 62700.00

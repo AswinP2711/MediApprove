@@ -1,0 +1,12 @@
+HOSPITAL DISCHARGE SUMMARY
+Patient Name: Nisha Rao
+Policy Number: POL-2024-88211
+Hospital Name: Sunrise Orthopedic & Trauma Center
+Network Status: IN_NETWORK
+Policy Age Months: 40
+Diagnosis: Severe Left Knee Osteoarthritis
+Procedure Code: PROC-ORTHO-02
+Admission Date: 2026-11-15
+Discharge Date: 2026-11-19
+Total Claimed: 192000.00
+Clinical Course: Total knee replacement completed without complications; final itemized bill pending from hospital billing desk.

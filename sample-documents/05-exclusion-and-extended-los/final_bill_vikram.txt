@@ -1,0 +1,9 @@
+ITEMIZED FINAL HOSPITAL BILL
+Patient Name: Vikram Sen
+Policy Number: POL-2026-10933
+Hospital Name: ClearVision Eye & Specialty Hospital
+Bill Period: 2026-11-10 to 2026-11-14
+Room Rate Per Day: 4200.00
+LINE_ITEM | ROOM-STD | Standard Private Room (4 days) | ROOM | 4 | 4200.00 | 16800.00 | 2026-11-10
+LINE_ITEM | SURG-CAT | Cataract Phacoemulsification & IOL | PROCEDURE | 1 | 28000.00 | 28000.00 | 2026-11-11
+Total Claimed: 44800.00

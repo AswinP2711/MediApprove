@@ -1,0 +1,12 @@
+ITEMIZED FINAL HOSPITAL BILL
+Patient Name: Daniel Brooks
+Policy Number: POL-2024-70122
+Hospital Name: Harborview Specialty Clinic
+Bill Period: 2026-11-05 to 2026-11-09
+Room Rate Per Day: 7200.00
+LINE_ITEM | ROOM-DLX | Deluxe Private Suite (3 days) | ROOM | 3 | 7200.00 | 21600.00 | 2026-11-05
+LINE_ITEM | SURG-GEN | Laparoscopic Cholecystectomy | PROCEDURE | 1 | 62000.00 | 62000.00 | 2026-11-06
+LINE_ITEM | RAD-US01 | Abdominal Ultrasound | DIAGNOSTIC | 1 | 3500.00 | 3500.00 | 2026-11-05
+LINE_ITEM | RAD-US01 | Abdominal Ultrasound | DIAGNOSTIC | 1 | 3500.00 | 3500.00 | 2026-11-05
+LINE_ITEM | CONS-ADM | Admission Kit & Gloves | CONSUMABLE | 1 | 1500.00 | 1500.00 | 2026-11-05
+Total Claimed: 92100.00

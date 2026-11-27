@@ -1,0 +1,11 @@
+HOSPITAL DISCHARGE SUMMARY
+Patient Name: Aarav Kulkarni
+Policy Number: POL-2023-51820
+Hospital Name: MetroHealth Multispecialty Hospital
+Network Status: IN_NETWORK
+Policy Age Months: 42
+Diagnosis: Acute Uncomplicated Appendicitis
+Procedure Code: PROC-APP-04
+Admission Date: 2026-11-12
+Discharge Date: 2026-11-14
+Clinical Course: Patient underwent laparoscopic appendectomy with smooth post-operative recovery. Afebrile and stable at discharge.

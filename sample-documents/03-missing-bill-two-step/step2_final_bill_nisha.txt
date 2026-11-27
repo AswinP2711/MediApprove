@@ -1,0 +1,10 @@
+ITEMIZED FINAL HOSPITAL BILL
+Patient Name: Nisha Rao
+Policy Number: POL-2024-88211
+Hospital Name: Sunrise Orthopedic & Trauma Center
+Bill Period: 2026-11-15 to 2026-11-19
+Room Rate Per Day: 4800.00
+LINE_ITEM | ROOM-PVT | Private Room Ward (4 days) | ROOM | 4 | 4800.00 | 19200.00 | 2026-11-15
+LINE_ITEM | SURG-TKR | Total Knee Replacement Package & Implant | PROCEDURE | 1 | 168000.00 | 168000.00 | 2026-11-16
+LINE_ITEM | PT-REHAB | Post-Op Physiotherapy Sessions | THERAPY | 1 | 4800.00 | 4800.00 | 2026-11-18
+Total Claimed: 192000.00

@@ -1,0 +1,13 @@
+{
+  "patientName": "Daniel Brooks",
+  "policyNumber": "POL-2024-70122",
+  "hospitalName": "Harborview Specialty Clinic",
+  "networkStatus": "OUT_OF_NETWORK",
+  "diagnosis": "Acute Cholecystitis",
+  "procedureCode": "PROC-GEN-03",
+  "admissionDate": "2026-11-05",
+  "dischargeDate": "2026-11-08",
+  "policyAgeMonths": 30,
+  "preExistingMentioned": false,
+  "complicationJustification": false
+}

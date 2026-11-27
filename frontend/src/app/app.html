@@ -1,0 +1,27 @@
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" routerLink="/claims">
+      <span class="brand-mark">MA</span>
+      <div>
+        <div class="brand-name">MediApproveAI</div>
+        <div class="brand-sub">Cashless Claims, Discharge &amp; Status Copilot</div>
+      </div>
+    </a>
+
+    <nav class="nav-links">
+      <a routerLink="/claims" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: false }">
+        Claims Queue
+      </a>
+      <a routerLink="/upload" routerLinkActive="active">
+        + New Claim / Upload
+      </a>
+      <a routerLink="/reviewer" routerLinkActive="active">
+        Reviewer Workbench
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main class="page-shell">
+  <router-outlet />
+</main>
